@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mistfw"
+version = "0.1.0"
+description = "Manage cloud database firewall rules (GCP Cloud SQL, AWS RDS, Azure DB) — no Mist required"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Robert Lee" }]
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: System :: Systems Administration",
+]
+keywords = ["firewall", "database", "gcp", "aws", "azure", "cloud-sql", "rds", "allowlist"]
+dependencies = [
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+]
+
+[project.scripts]
+mistfw = "mistfw.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/rsleedbx/mistfw"
+Repository = "https://github.com/rsleedbx/mistfw.git"
+Issues = "https://github.com/rsleedbx/mistfw/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
