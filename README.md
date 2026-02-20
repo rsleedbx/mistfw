@@ -80,3 +80,4 @@ MIT
 
 - **Repo:** [github.com/rsleedbx/mistfw](https://github.com/rsleedbx/mistfw)
 - **Mist (full DB provisioning):** [github.com/rsleedbx/mist](https://github.com/rsleedbx/mist)
+- **Database connection queries:** [docs/database_connection_queries.md](docs/database_connection_queries.md) — SQL to list connected users by IP and state (MySQL, PostgreSQL, SQL Server, Oracle)
