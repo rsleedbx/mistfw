@@ -157,8 +157,12 @@ def get_azure_allowed_ips(resource_group: str, server_name: str) -> Tuple[List[s
         return [], str(e)
 
 
-def detect_split_tunneling() -> Tuple[bool, Dict[str, str]]:
-    """Detect if VPN split-tunneling causes different IPs per cloud. Returns (detected, ip_dict)."""
+def detect_split_tunneling(cloud: Optional[str] = None) -> Tuple[bool, Dict[str, str]]:
+    """
+    Detect if VPN split-tunneling causes different IPs per cloud. Returns (detected, ip_dict).
+    When cloud is 'gcp' or 'azure', only the general IP is checked (no AWS endpoint).
+    When cloud is 'aws' or None, both general and AWS-facing IPs are checked.
+    """
     ips: Dict[str, str] = {}
     try:
         r = run_subprocess_safe(
@@ -169,20 +173,22 @@ def detect_split_tunneling() -> Tuple[bool, Dict[str, str]]:
             ips["general"] = r.stdout.strip()
     except Exception:
         pass
-    try:
-        r = run_subprocess_safe(
-            ["curl", "-s", "--max-time", "3", "checkip.amazonaws.com"],
-            capture_output=True, text=True, timeout=5,
-        )
-        if r.returncode == 0 and r.stdout.strip():
-            ips["aws"] = r.stdout.strip()
-    except Exception:
-        pass
+    # Only check AWS-facing IP when cloud is AWS or unspecified (backward compat)
+    if cloud is None or cloud == "aws":
+        try:
+            r = run_subprocess_safe(
+                ["curl", "-s", "--max-time", "3", "checkip.amazonaws.com"],
+                capture_output=True, text=True, timeout=5,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                ips["aws"] = r.stdout.strip()
+        except Exception:
+            pass
     unique = set(v for v in ips.values() if v)
     return len(unique) > 1, ips
 
 
-def get_all_your_ips() -> Set[str]:
-    """All detected IPs (for split-tunneling)."""
-    _, ips_dict = detect_split_tunneling()
+def get_all_your_ips(cloud: Optional[str] = None) -> Set[str]:
+    """All detected IPs for the given cloud (only checks relevant endpoints; skips AWS when cloud is gcp/azure)."""
+    _, ips_dict = detect_split_tunneling(cloud)
     return set(v for v in ips_dict.values() if v)

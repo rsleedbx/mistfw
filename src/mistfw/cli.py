@@ -17,6 +17,7 @@ from .firewall_manager import (
 )
 from .ip_checker import (
     detect_split_tunneling,
+    get_all_your_ips,
     get_azure_allowed_ips,
     get_aws_allowed_ips,
     get_current_public_ip,
@@ -95,7 +96,8 @@ def show(
 
 @app.command()
 def add(
-    cidrs: str = typer.Option(..., "--cidrs", help="Comma or space-separated IP/CIDR ranges to add"),
+    cidrs: Optional[str] = typer.Option(None, "--cidrs", help="Comma or space-separated IP/CIDR ranges to add"),
+    myip: bool = typer.Option(False, "--myip", help="Add your current IP(s), including split-tunnel IPs (e.g. AWS vs general)"),
     cloud: Cloud = typer.Option(..., "--cloud", "-c"),
     instance: str = typer.Option(..., "--instance", "-i"),
     region: str = typer.Option("", "--region", "-r"),
@@ -110,9 +112,18 @@ def add(
         for e in errs:
             console.print(f"[red]❌ {e}[/red]")
         raise typer.Exit(1)
-    new_ips = _normalize_cidrs(cidrs.replace(",", " ").split())
+    new_ips = []
+    if myip:
+        my_ips = get_all_your_ips(spec.cloud_str)  # only check IPs relevant to this cloud
+        if not my_ips:
+            console.print("[red]❌ Could not detect your IP (--myip)[/red]")
+            raise typer.Exit(1)
+        new_ips.extend(f"{ip}/32" for ip in my_ips)
+    if cidrs:
+        new_ips.extend(_normalize_cidrs(cidrs.replace(",", " ").split()))
+    new_ips = _normalize_cidrs(new_ips) if new_ips else []
     if not new_ips:
-        console.print("[red]❌ No valid CIDRs in --cidrs[/red]")
+        console.print("[red]❌ Provide --cidrs and/or --myip[/red]")
         raise typer.Exit(1)
     # Get current
     current: List[str] = []
@@ -227,7 +238,8 @@ def myip(
         console.print("[red]❌ Could not detect public IP[/red]")
         raise typer.Exit(1)
     console.print(f"\n[green]📍 Your public IP:[/green] {general}\n")
-    is_split, ips_dict = detect_split_tunneling()
+    cloud_for_ip = cloud.value if cloud else None  # skip AWS check when cloud is GCP/Azure
+    is_split, ips_dict = detect_split_tunneling(cloud_for_ip)
     if is_split and ips_dict:
         console.print("[yellow]⚠️  Split-tunneling may be in effect (different IPs per destination)[/yellow]")
         for k, v in sorted(ips_dict.items()):
